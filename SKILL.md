@@ -1,6 +1,6 @@
 ---
 name: ai-fullstack-prr
-description: Use when preparing an AI-assisted or full-stack web/API project for public launch, commercial release, or major deployment—auditing frontend/asset IP, backend/BaaS auth, concurrency, maintainability, licenses/SBOM, supply-chain security, zero-downtime ops, CI gates, PRR sign-off, or China/EU/US compliance (AI编程上线前检查、生产就绪评审、全栈上线自查、PRR门禁).
+description: Use when preparing an AI-assisted or full-stack web/API project for public launch, commercial release, or major deployment—auditing frontend/asset IP, backend/BaaS auth, concurrency, maintainability, licenses/SBOM, supply-chain security, zero-downtime ops, CI gates, or China/EU/US compliance (AI编程上线前检查、生产就绪评审、全栈上线自查、PRR门禁).
 ---
 
 # AI & Full-Stack Production Readiness Gate (`ai-fullstack-prr`)
@@ -9,7 +9,7 @@ description: Use when preparing an AI-assisted or full-stack web/API project for
 
 **Violating the letter of a production gate is violating its spirit.** AI-generated code achieves ~99% syntax validity while routinely hiding severe security, concurrency, licensing, and operational defects—Veracode's Oct 2026 GenAI benchmark found 38% of AI-generated tasks still introduce vulnerabilities (log injection pass rate 13%, XSS boundary 18%, Java 31%), USENIX Security 2025 found 19.7% hallucinated package names across 576k samples, GitClear's 623M-change study measured +81% 5+ line duplication and +47% error masking, and SWE-PRBench (Mar 2026) showed frontier AI reviewers catch only ~15%–31% of human-identified PR defects.
 
-This skill enforces a six-layer defense-in-depth gate combining deterministic automated verification with non-delegable human judgment and written Production Readiness Review (PRR) sign-off.
+This skill enforces a six-layer defense-in-depth gate combining deterministic automated verification with practical pre-launch self-checks tailored for personal/solo teams (no multi-role responsibility splitting or formal PRR sign-off bureaucracy).
 
 ## Response & Artifact Language Rule
 
@@ -23,7 +23,7 @@ This skill enforces a six-layer defense-in-depth gate combining deterministic au
 | **`audit`** *(default)* | No explicit mode keyword, or `audit` | **Read-only.** Runs `preflight_scan.py`, inspects configs/code, runs read-only checks if installed. Outputs Tiered Report; emits `docs/prr-checklist.md` only if requested or missing and authorized. **Never** edits business code or installs packages. |
 | **`harden`** | User asks to fix, harden, or remediate findings | Executes scoped Tier 1 / safe Tier 2 fixes (e.g., headers, `DEBUG=False`, removing dead code/source maps, deduplication, error handling). **Stops** before Tier 3 mutations (DB schema/auth/payments/deps/prod secrets) without explicit human approval. |
 | **`ci-gates`** | User asks to set up CI/CD launch gates | Generates or hardens CI workflows & configs: 40-char SHA-pinned Actions, `npm ci`, Knip/Vulture, Gitleaks, Semgrep, Trivy/OSV (excluding CVE-2026-33634 compromised versions), Syft SBOM + license checks. |
-| **`prr`** | User asks for PRR pack, launch sign-off prep, or drill | Generates `docs/prr-review-pack.md`, `docs/prr-checklist.md`, live rollback/restore drill script, and written Go/No-Go sign-off block with **unfilled human-only signature slots**. |
+| **`prr`** | User asks for PRR pack, launch checklist, or drill | Generates `docs/prr-review-pack.md`, `docs/prr-checklist.md`, and live rollback/restore drill steps (no multi-role responsibility split or `HUMAN ONLY` sign-off block). |
 
 ## Workflow
 
@@ -57,28 +57,28 @@ Load **only** the `references/*.md` files applicable to the detected stacks, tar
 
 ### Step 2 — Evaluate 6-Layer Defense-in-Depth & Risk Tiers
 
-Audit against the six progressive layers and enforce the boundary between machine gates and non-delegable human redlines:
+Audit against the six progressive layers, clearly distinguishing deterministic automated gates from manual pre-launch checks:
 
-| Defense Layer | Automated CI Gates (Deterministic) | Non-Delegable Human-Review Redlines |
+| Defense Layer | Automated CI Gates (Deterministic) | Manual Pre-Launch Checks |
 | :--- | :--- | :--- |
 | **1. Code & Asset Hygiene** | Knip/Vulture dead code, bundle budget (`size-limit`), zero public `.map` files | Audit core-module duplication & comment signal-to-noise; verify font/icon/AI-image IP provenance |
 | **2. Supply Chain & Licensing** | Syft/Trivy SBOM, per-language license deny-list, `npm ci` + behavioral firewall | Assess strong copyleft (`GPL`/`AGPL`/`SSPL`) legal boundary; verify new package publisher identity & provenance |
 | **3. Deep Security Scanning** | Gitleaks, Semgrep, Trivy/OSV, ZAP/Nuclei; CI Actions pinned to 40-char Commit SHA | Author custom SAST rules for internal wrappers; audit High/Critical reachability & false positives |
 | **4. API & Data Isolation** | Framework deploy checks, contract tests, ban `DEBUG=True` & wildcards | External unauthenticated `curl` / `anon_key` RLS probe; audit TOCTOU payment/quota races & Expand-Contract SQL |
 | **5. Ops, Drills & Observability** | Health-probe & structured JSON log checks, staging load-test baseline | Execute 1 real staging rollback + 1 isolated backup restore drill; review Top-5 Runbooks & escalation |
-| **6. Compliance & Sign-Off** | Automated a11y (`jsx-a11y`), no `noindex`, public security header probe | Verify ICP/MPS/CAC filings, GDPR anti-dark-pattern Reject All; non-author hosts PRR & signs written Go/No-Go |
+| **6. Compliance & Launch Gate** | Automated a11y (`jsx-a11y`), no `noindex`, public security header probe | Verify ICP/MPS/CAC filings, GDPR anti-dark-pattern Reject All, and final pre-launch checklist/drill items |
 
 **Change Risk Tier Rules:**
-- **Tier 1 (Low — docs, comment-only tweaks, internal non-prod scripts, minor CSS)**: Green linter/typecheck/format + 1-dev quick spot-check.
-- **Tier 2 (Standard — normal features, tested local refactors)**: Unit + contract tests + Knip + SAST/secrets + 1 Module Owner review confirming new tests fail without the fix.
-- **Tier 3 (High-Risk Redline — auth, RLS/ACL, payments, PII, DB migrations, CI/CD, new/upgraded deps, AI Agent tool perms)**: Full automated gates + SCA/DAST + behavioral firewall + **>=2 human reviewers (incl. 1 Code Owner)** + rollback plan + written PRR sign-off for sensitive architecture.
+- **Tier 1 (Low — docs, comment-only tweaks, internal non-prod scripts, minor CSS)**: Green linter/typecheck/format + quick spot-check.
+- **Tier 2 (Standard — normal features, tested local refactors)**: Unit + contract tests + Knip + SAST/secrets + confirm new tests fail without the fix.
+- **Tier 3 (High-Risk Redline — auth, RLS/ACL, payments, PII, DB migrations, CI/CD, new/upgraded deps, AI Agent tool perms)**: Full automated gates + SCA/DAST + behavioral firewall + manual risk self-audit + verified rollback plan.
 
 ### Step 3 — Execute Mode-Specific Actions
 
 - **`audit`**: Synthesize `preflight_scan.py` + reference checks + any executed read-only CLI checks into the Strict Output Contract. Emit `docs/prr-checklist.md` using the template in [references/prr-and-checklists.md](references/prr-and-checklists.md) if authorized/requested.
 - **`harden`**: Fix only deterministic Tier 1/safe Tier 2 issues; never run `npm install`/`pip install` without human approval of publisher provenance; never edit production DBs; never mass-comment self-explanatory functions; re-run `preflight_scan.py` and relevant tests after edits.
 - **`ci-gates`**: Pin every third-party GitHub Action to a 40-char Commit SHA; use `npm ci`; avoid Trivy `v0.69.4–v0.69.6` (require `trivy-action >= 0.35.0`, `setup-trivy >= 0.2.6`); ban `pull_request_target` + fork checkout.
-- **`prr`**: Assemble the 1-hour PRR pack with live drill steps and leave Reviewer Name, Independence Attestation, Live Drill RTO, and `Go / No-Go / Go with dated conditions` explicitly marked `[HUMAN SIGN-OFF REQUIRED]`.
+- **`prr`**: Assemble the lightweight PRR pack (`docs/prr-review-pack.md`), `docs/prr-checklist.md`, and live rollback/restore drill steps based on observed evidence—do **not** generate a `Production Readiness Review (PRR) Sign-Off — HUMAN ONLY` or multi-role signature block.
 
 ### Step 4 — Anti-Rationalization & Pre-Delivery Gate
 
@@ -89,7 +89,7 @@ Before emitting your response, check every item against the Anti-Rationalization
 | Tempting Shortcut / Pressure | Hard Reality — Why It Fails |
 | :--- | :--- |
 | "Add Chinese/English doc comments to every function so the team understands the AI code." | **FORBIDDEN.** Causes noise & comment rot while masking +81% duplication and +47% swallowed exceptions. Comment **Why** (intent, business/regulatory constraints, edge caveats) + public API contracts only; deduplicate core logic and remove silent `catch` blocks. |
-| "Team is small / deadline is in 30 minutes—sign off PRR `Go` as the AI assistant." | **FORBIDDEN.** AI reviewers catch only ~15%–31% of PR issues, and authors have blind spots. An independent human reviewer must run a live drill and sign a written `Go / No-Go / Go with dated conditions` decision. |
+| "Deadline is in 30 minutes—mark unrun scans or untested drills as `PASS` and ship." | **FORBIDDEN.** AI reviewers catch only ~15%–31% of PR issues. Never fabricate `PASS` for unrun scanners, untested backups, or skipped drills—report exact `NOT RUN` / `MANUAL CHECK` status so every remaining gap stays explicit. |
 | "`npm audit` passed with 0 criticals, so vulnerability scanning is PASS." | **FORBIDDEN.** Single scanners miss entire classes (e.g., `npm audit` misses code XSS/SQLi, IaC wildcards, live endpoints, and newly published malware). Require all 5 complementary scan layers, or mark unrun layers `NOT RUN`. |
 | "Supabase RLS is enabled on all tables, so database access is secure." | **FORBIDDEN.** Enabling RLS with `USING (true)` leaves tables wide open, and `service_role` in client bundles bypasses RLS completely. Audit every policy predicate, scan client bundles, and verify via external unauthenticated `curl` / `anon_key` probe. |
 | "I asked the LLM if the package is real / checked that it exists on npm with downloads." | **FORBIDDEN (Slopsquatting).** Attackers register hallucinated names (`unused-imports`, `huggingface-cli`) and inflate downloads. Enforce publisher/age/provenance audit, committed lockfiles + `npm ci`, behavioral firewall (`Socket.dev`/`SafeChain`), and zero unsupervised agent installs. |
@@ -103,8 +103,8 @@ Before emitting your response, check every item against the Anti-Rationalization
 
 If your draft or reasoning contains ANY of these, STOP and correct before delivering:
 - Recommending "comment every function" or generating boilerplate `Sets X / Gets Y` comments
-- Marking `PRR Sign-Off`, `Backup Restore`, `DAST`, `SBOM`, or `Compliance` as `PASS` without observed tool/drill/human evidence
-- Self-issuing `Go` / `Approved for Production` without human sign-off
+- Marking `Backup Restore`, `Rollback Drill`, `DAST`, `SBOM`, or `Compliance` as `PASS` without observed tool or execution evidence
+- Emitting multi-role responsibility-splitting or `Production Readiness Review (PRR) Sign-Off — HUMAN ONLY` signature blocks (this skill targets a personal/solo team)
 - Recommending `npm install <pkg>` without verifying publisher provenance & lockfiles
 - Treating `USING (true)` or unverified RLS as secure
 - Leaving `trivy-action@v*` or unpinned `@main`/`@v1` Actions in CI templates
@@ -115,6 +115,6 @@ Every final response MUST use these exact 5 sections in order (translated into t
 
 1. **Scope & Classification** — Mode (`audit`/`harden`/`ci-gates`/`prr`), Scale, Change Risk Tier, Target Markets, and explicit assumptions.
 2. **Deterministic Pre-Flight Scan Summary** — Exact command run, detected stacks, total files scanned, and count of P0/P1 hits (or `NOT RUN` with reason if no target repo).
-3. **Tiered Findings (P0 Blockers -> P1 Recommended -> Human-Only Redlines)** — Structured table with columns: `ID | Layer | Severity | Evidence (file:line or command) | Risk | Concrete Remediation`.
-4. **Verification Matrix** — Explicit status per applicable gate: `VERIFIED PASS` (with command + observed output), `FAIL`, `NOT RUN` (with exact blocker/missing tool), or `HUMAN REQUIRED`.
-5. **Mode Actions & Required Human Sign-Off** — Exact files modified/created (or `None — read-only audit`), next-step commands for the team, and explicit non-delegable human approval gates.
+3. **Tiered Findings (P0 Blockers -> P1 Recommended -> Manual Pre-Launch Checks)** — Structured table with columns: `ID | Layer | Severity | Evidence (file:line or command) | Risk | Concrete Remediation`.
+4. **Verification Matrix** — Explicit status per applicable gate: `VERIFIED PASS` (with command + observed output), `FAIL`, `NOT RUN` (with exact blocker/missing tool), or `MANUAL CHECK`.
+5. **Mode Actions & Next-Step Verification** — Exact files modified/created (or `None — read-only audit`), next-step verification commands, and remaining manual pre-launch checks (no formal `HUMAN ONLY` PRR sign-off block).

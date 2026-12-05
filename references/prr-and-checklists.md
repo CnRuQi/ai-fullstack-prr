@@ -1,6 +1,6 @@
 # Backward Launch Timeline, 1-Hour PRR Protocol & Tiered Acceptance Matrix
 
-Reference module for **Layer 6 (PRR Sign-Off)** and **`prr` / `audit` checklist generation** of `ai-fullstack-prr`.
+Reference module for **Layer 6 (Launch Gate)** and **`prr` / `audit` checklist generation** of `ai-fullstack-prr`.
 
 ---
 
@@ -15,26 +15,25 @@ Schedule long-lead regulatory filings and architectural hardening well before la
 | **T-30 Days** | Submit **MIIT ICP Filing** (5–20 business days); complete full **OSS License / SBOM / Commercial Font / Visual IP** audit; pin all GitHub Actions to 40-char SHAs and enable 5-layer security scanning + Slopsquatting firewall. |
 | **T-14 Days** | Run staging **`k6` + `Playwright` baseline load test**; complete **isolated DB backup restore drill** measuring RTO; finalize Top-5 Incident Runbooks; deploy **CSP in `Report-Only`** mode; verify Core Web Vitals & PIPL/GDPR consent banners. |
 | **T-7 Days** | Execute **staging release rollback drill**; run external unauthenticated **`curl` + `anon_key` RLS + IDOR/Mass Assignment** probes; freeze non-critical features and resolve all P0 blockers. |
-| **T-1 Day** | Assign **independent human reviewer** and deliver completed PRR pack (checklist, architecture diagram, scanner reports, Runbooks). |
-| **T-0 (Launch)** | Hold **1-Hour PRR Review**, execute live drill, obtain **written human sign-off**, and roll out via **Blue-Green or Canary (1%–5% initial)** with Golden Signals monitoring active. |
+| **T-1 Day** | Consolidate completed PRR checklist, architecture notes, scanner reports, and Runbooks; confirm all P0 blockers are closed. |
+| **T-0 (Launch)** | Run lightweight pre-launch review + live rollback/restore drill, then roll out via **Blue-Green or Canary (1%–5% initial)** with Golden Signals monitoring active. |
 | **T+30 Days** | Complete **MPS Public Security Filing** (statutory 30-day post-launch deadline in China); review 28-day p75 Core Web Vitals, alert noise, and retire dated PRR waiver conditions / stale feature flags. |
 
 ---
 
-## 2. 1-Hour Lightweight Production Readiness Review (PRR) Protocol
+## 2. Lightweight Personal / Solo Pre-Launch PRR Protocol
 
-Even a 2–5 person team must **never** allow the primary code author to self-certify readiness—authors systematically overlook missing restore steps, alerts, and edge auth gaps.
+Designed for personal projects and solo/small teams without multi-role responsibility splitting or formal signature ceremonies—focus strictly on high-ROI verification before cutover:
 
-1. **T-1 Day — Appoint Independent Reviewer**: Select an engineer, tech lead, or external advisor who did **not** author the core modules under review. Send the filled checklist, architecture diagram, live scan report links, and Runbooks at least 24 hours ahead.
-2. **Minutes 0–20 — Audit Fails, Challenge `N/A`s & Spot-Check `PASS`es**:
-   - Inspect every `FAIL` item directly.
-   - Challenge **every item marked `N/A`**—require a written, defensible justification; disallow casual skips.
-   - Randomly pick **3 `PASS` items** and verify live evidence on screen (monitoring dashboard, scan run, RLS policy, or test report).
-3. **Minutes 20–40 — Execute 1 Live Operational Drill (Mandatory)**:
-   - Perform a real action live during the meeting: **either** trigger a full release rollback in staging **or** restore yesterday's production/staging DB backup to an isolated instance, recording actual elapsed RTO and data verification.
-4. **Minutes 40–60 — Issue Written Decision & Dated Waivers**:
-   - Record one explicit written verdict: **`Go`**, **`No-Go`**, or **`Go with dated conditions`**.
-   - Any conditional waiver must name a **single accountable owner**, a **hard expiration date**, and a **tracked issue ID**. **Reject verbal "LGTM" approvals.** Blocking an unready first PRR to spend 1–2 weeks hardening health probes, secrets, alerts, and rollback yields massive ROI.
+1. **T-1 Day — Consolidate Evidence**: Gather the filled `docs/prr-checklist.md`, scanner outputs, deployment config, and Incident Runbooks in one place.
+2. **Audit `FAIL`s, Challenge `N/A`s & Spot-Check `PASS`es**:
+   - Resolve or explicitly log every `FAIL` item.
+   - Verify **every item marked `N/A`** has a clear technical justification (no casual skips).
+   - Spot-check at least **3 `PASS` items** against live evidence (monitoring dashboard, scan output, RLS policy, or HTTP header response).
+3. **Execute 1 Live Operational Drill (Mandatory for stateful/prod launches)**:
+   - Perform a real action before launch: **either** trigger a staging/static release rollback **or** restore a recent DB backup to an isolated instance, confirming actual elapsed RTO and basic read/write smoke tests.
+4. **Log Deferred Conditions**:
+   - For any non-P0 item deferred past launch, record a tracked issue ID and target cleanup date in the checklist or issue tracker.
 
 ---
 
@@ -59,30 +58,15 @@ Even a 2–5 person team must **never** allow the primary code author to self-ce
 | **Vulns & CI Defense** | Slopsquatting defense (publisher check, committed lockfile, `npm ci`, Socket/SafeChain) + staging DAST (`ZAP`/`Nuclei`) | P1 (`npm ci` **P0**) | **P0 Blocker** | **P0 Blocker** + external pentest |
 | **Vulns & CI Defense** | CI self-hardening: pin all 3rd-party GitHub Actions to 40-char Commit SHAs; ban unsafe `pull_request_target` | P1 Recommended | **P0 Blocker** | **P0 Blocker** *(ASVS 5.0 L2/L3)* |
 | **Ops & Disaster Recovery** | Hard Dev/Prod credential isolation (no agent access to prod DB); redacted JSON logs & error alerting (`Sentry`) | **P0 Blocker** | **P0 Blocker** | **P0 Blocker** *(full OTel + SIEM)* |
-| **Ops & Disaster Recovery** | Execute 1 backup restore drill + 1 rollback drill; Expand-Contract migrations; Blue-Green/Canary + Runbooks | Restore check **P0** | **P0 Blocker** | **P0 Blocker** + written PRR sign-off |
+| **Ops & Disaster Recovery** | Execute 1 backup restore drill + 1 rollback drill; Expand-Contract migrations; Blue-Green/Canary + Runbooks | Restore check **P0** | **P0 Blocker** | **P0 Blocker** + verified drill record |
 | **Compliance (China)** | MIIT ICP Filing (pre-launch), MPS Filing (<=30d post-launch), PIPL consent/deletion, AI labeling & CAC AI Filing | **P0 if public in CN** | **P0 Blocker** *(incl. B2 assessment)* | **P0 Blocker** + dedicated legal review |
 | **Compliance (Global)** | GDPR anti-dark-pattern Reject All Cookie banner, CCPA opt-out, EU EAA accessibility, CRA/EU AI Act milestones | **P0 if serving EU/US** | **P0 Blocker** | **P0 Blocker** + SOC 2 / ACR pack |
 
 ---
 
-## 4. Ready-to-Emit Templates (`docs/prr-checklist.md` & PRR Sign-Off Block)
+## 4. Checklist Emission Guidelines (`docs/prr-checklist.md`)
 
-When generating `docs/prr-checklist.md` or a `prr` pack, populate observed statuses (`PASS`, `FAIL`, `NOT RUN`, `HUMAN REQUIRED`) and **always preserve the unfilled Human Sign-Off block**:
-
-```markdown
-## Production Readiness Review (PRR) Sign-Off — HUMAN ONLY
-
-- **Project / Release Tag**: <repo@commit-or-tag>
-- **Scale & Risk Tier**: <Personal MVP | Commercial SaaS | Enterprise Regulated> · <Tier 1 | Tier 2 | Tier 3>
-- **Target Markets**: <China Mainland | EU/UK | US | Global>
-- **Independent Reviewer Name & Role** *(must NOT be primary code author)*: `[HUMAN SIGN-OFF REQUIRED]`
-- **Independence Attestation**: `[ ] Confirmed reviewer did not author the core modules under review`
-- **Live Drill Executed** *(Staging Rollback OR Isolated DB Backup Restore)*:
-  - Drill Type: `[ ] Rollback  [ ] DB Restore`
-  - Measured RTO / Duration: `___ minutes` (Target RTO: `___ minutes`)
-  - Spot-Checked 3 PASS Evidence Items: `1) ___  2) ___  3) ___`
-- **Final Written Decision**: `[ ] Go   [ ] No-Go   [ ] Go with dated conditions`
-- **Dated Waiver Conditions** *(if conditional)*:
-  - Condition / Issue ID: `___` | Single Owner: `___` | Hard Expiration Date: `YYYY-MM-DD`
-- **Reviewer Signature & Timestamp**: `[HUMAN SIGN-OFF REQUIRED]`
-```
+When generating `docs/prr-checklist.md` or a `prr` pack:
+- Populate only observed statuses: `VERIFIED PASS` (with command + output), `FAIL`, `NOT RUN` (with missing tool/blocker), `MANUAL CHECK` (for external/live items not verifiable locally), or `N/A` (with explicit justification).
+- Include exact pre-launch verification commands (e.g., `preflight_scan.py`, `gitleaks`, `curl -I` header probes, rollback/restore drill steps).
+- **Do NOT** emit a `Production Readiness Review (PRR) Sign-Off — HUMAN ONLY` section, independent-reviewer/non-author attestation, or formal responsibility-splitting signature slots.

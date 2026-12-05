@@ -13,7 +13,7 @@
 
 AI辅助编写的代码往往具备极高的语法正确率，但在真实公网发布或商业化上线前，仍频繁隐藏安全越权、BaaS RLS 配置错误、TOCTOU 并发竞态、商用字体/素材版权侵权、开源许可证污染、幻觉依赖包投毒（Slopsquatting）、未锁定 CI Action 供应链攻击以及缺失备份恢复演练等高危缺陷。
 
-`ai-fullstack-prr` 是一款面向 **AI编程项目与全栈 Web/API 服务** 的生产就绪评审（Production Readiness Review, PRR）Agent Skill。它通过「**零依赖确定性静态预检 + 6层纵深防御门禁 + 按需加载专题参考 + 不可委托的人工签字红线**」的组合机制，帮助开发团队在正式发布前建立可验证、可追溯、反走过场的上线质量闸门。
+`ai-fullstack-prr` 是一款面向 **AI编程项目与全栈 Web/API 服务** 的生产就绪评审（Production Readiness Review, PRR）Agent Skill。它通过「**零依赖确定性静态预检 + 6层纵深防御门禁 + 按需加载专题参考 + 面向个人/小团队的务实上线自查**」的组合机制，帮助开发者在正式发布前建立可验证、可追溯、反走过场的上线质量闸门（无繁琐的多角色分责与 `HUMAN ONLY` 签字表单）。
 
 ---
 
@@ -26,7 +26,7 @@ AI辅助编写的代码往往具备极高的语法正确率，但在真实公网
 | **`audit`**（默认） | 未指定模式或明确要求审计/检查 | **严格只读**。运行 `scripts/preflight_scan.py`、核查配置与代码，输出分级审计报告；仅在明确请求或授权时生成 `docs/prr-checklist.md`。绝不修改业务代码或安装依赖。 |
 | **`harden`** | 要求修复、加固或整改发现项 | 仅执行确定性的 Tier 1 与安全 Tier 2 修复（如补齐安全响应头、关闭 `DEBUG=True`、清除公开 Source Map 与静默异常捕获等）。遇到数据库结构、鉴权、支付、依赖变更或生产密钥等 Tier 3 红线时必须暂停并请求人工批准。 |
 | **`ci-gates`** | 要求搭建或加固 CI/CD 上线门禁 | 生成或加固工作流配置：强制所有第三方 GitHub Action 锁定至 40位 Commit SHA、使用 `npm ci`、集成 Knip/Vulture/Gitleaks/Semgrep/Trivy/OSV/Syft，并规避受 `CVE-2026-33634` 影响的 Trivy 版本区间与 `pull_request_target` 提权风险。 |
-| **`prr`** | 要求准备 PRR 评审包、上线签字或演练 | 生成 `docs/prr-review-pack.md`、`docs/prr-checklist.md`、预发回滚/隔离恢复演练步骤，以及保留 `[HUMAN SIGN-OFF REQUIRED]` 未填签字槽位的书面 Go/No-Go 评审模板。 |
+| **`prr`** | 要求准备 PRR 评审包、上线检查清单或演练 | 生成 `docs/prr-review-pack.md`、`docs/prr-checklist.md` 与预发回滚/隔离恢复演练步骤（不生成多角色分责或 `HUMAN ONLY` 签核槽位）。 |
 
 ### 2. 五步标准化执行流
 
@@ -37,7 +37,7 @@ Step 0: 作用域分级 + 确定性静态预检 (python scripts/preflight_scan.p
 Step 1: 按需条件加载参考文档 (仅加载匹配技术栈、目标市场与模式的 references/*.md)
    │
    ▼
-Step 2: 6层纵深防御评估 + Tier 1–3 变更风险分级 (明确区分自动门禁与人工不可委托红线)
+Step 2: 6层纵深防御评估 + Tier 1–3 变更风险分级 (明确区分自动门禁与上线前自查项)
    │
    ▼
 Step 3: 执行模式专属动作 (audit / harden / ci-gates / prr)
@@ -52,9 +52,9 @@ Step 4: 反合理化终检与红线拦截 → 按标准 5段式输出契约交�
   3. **深度安全扫描与 CI 自保**（密钥/SAST/SCA/行为防火墙/DAST 5层互补扫描、40位 SHA 锁定 GitHub Actions、OWASP ASVS 5.0 与 LLM Top 10:2025）
   4. **API 与数据隔离**（FastAPI/Spring/GraphQL/Go/Django/Nginx/Next.js 调试入口收敛、Supabase/Firebase RLS 外部实测、TOCTOU 并发锁与 A10 Fail-Closed 异常处理）
   5. **运维、演练与可观测性**（环境凭据物理隔离、Expand-Contract 零停机迁移、RPO/RTO 隔离恢复实操演练、SRE 黄金指标、PII 日志脱敏、真实健康探针与蓝绿/金丝雀发布）
-  6. **法规合规与独立签字**（中国大陆 ICP/公安备案/B2/网信办 AI 备案/PIPL，以及全球 GDPR/CCPA/EU EAA/CRA/EU AI Act；强制非主要作者主持 1小时 PRR 并书面签发 `Go / No-Go / Go with dated conditions`）
-- **反合理化硬红线与证据优先原则**：严禁 AI 代理代签 `Go` 结论、严禁将未执行的外部工具标记为 `PASS`（必须标注 `NOT RUN`）、严禁将 `USING (true)` 视作安全 RLS，也严禁批量为每个函数生成流水账式注释。
-- **固定 5段式输出契约**：每次报告均按「作用域与分级 → 确定性静态预检摘要 → 分级发现表（P0/P1/人工红线）→ 验证矩阵 → 模式动作与人工签字项」顺序输出，并自动对齐用户当前对话语言（中文或英文）。
+  6. **法规合规与上线核查**（中国大陆 ICP/公安备案/B2/网信办 AI 备案/PIPL，以及全球 GDPR/CCPA/EU EAA/CRA/EU AI Act；结合轻量上线前自检与实操演练收口）
+- **反合理化硬红线与证据优先原则**：严禁将未执行的外部工具或未执行的备份/回滚演练标记为 `PASS`（必须标注 `NOT RUN` 或 `MANUAL CHECK`）、严禁将 `USING (true)` 视作安全 RLS，也严禁批量为每个函数生成流水账式注释；同时不强制输出多角色分责签核表单。
+- **固定 5段式输出契约**：每次报告均按「作用域与分级 → 确定性静态预检摘要 → 分级发现表（P0/P1/待自查项）→ 验证矩阵 → 模式动作与后续核验」顺序输出，并自动对齐用户当前对话语言（中文或英文）。
 
 ### 3. 零依赖静态预检脚本
 
@@ -79,7 +79,7 @@ ai-fullstack-prr/
 │   ├── frontend-and-assets.md                  # Knip 死代码、Source Map 阻断、字体/图标/图库/AI图片 IP、安全响应头与 CWV/SEO
 │   ├── maintainability-and-testing.md          # Why 注释准则、去重与复杂度、Vulture 跨文件死代码、反同义反复测试
 │   ├── ops-migration-and-release.md            # 环境隔离、Expand-Contract 零停机迁移、RPO/RTO 恢复演练、可观测性与发布策略
-│   ├── prr-and-checklists.md                   # T-90~T+30 倒排计划、1小时 PRR 协议、分级 P0/P1 总表与人工签字模板
+│   ├── prr-and-checklists.md                   # T-90~T+30 倒排计划、轻量上线核查协议、分级 P0/P1 总表与检查清单规范
 │   └── supply-chain-and-security.md            # 开源协议雷区、SBOM、5层漏洞扫描、Slopsquatting 防御、CI SHA 锁定与 OWASP 双基准
 └── scripts/
     └── preflight_scan.py                       # 零依赖 Python 3 静态预检脚本（14类技术栈识别 + 26条规则）
@@ -96,7 +96,7 @@ ai-fullstack-prr/
 - 排查后端框架调试入口、Supabase/Firebase RLS 权限边界、支付/配额 TOCTOU 并发竞态
 - 治理开源许可证（GPL/AGPL/SSPL/FFmpeg/Redis/iText）、生成 SBOM、防御 Slopsquatting 与加固 GitHub Actions CI 供应链
 - 准备零停机数据库迁移方案、备份恢复与回滚演练，或核查中国大陆及欧盟/美国上线合规
-- 组织生产就绪评审（PRR）并生成带人工签字位的评审包与验收清单
+- 组织上线前生产就绪核查（PRR）并生成带实测证据与演练步骤的验收清单
 
 **典型触发词**：`AI编程上线前检查`、`生产就绪评审`、`全栈上线自查`、`PRR门禁`、`production readiness review`、`launch gate`。
 
